@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saarthi AI | Multilingual Divine Guide</title>
+    <style>
+        :root {
+            --gold: #FFD700;
+            --deep-blue: #0a192f;
+            --accent-blue: #00d2ff;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 215, 0, 0.4);
+            --siri-gradient: linear-gradient(45deg, #00d2ff, #9d50bb, #ff4b2b);
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { margin: 0; background: var(--deep-blue); color: white; overflow: hidden; height: 100vh; width: 100vw; display: flex; justify-content: center; align-items: center; }
+        .universe { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 50% 50%, #1b2735 0%, #020205 100%); z-index: -1; }
+
+        /* Navigation */
+        .page { display: none; position: absolute; width: 100%; height: 100%; padding: 40px; flex-direction: column; align-items: center; justify-content: center; animation: slideUp 0.6s ease forwards; }
+        .active { display: flex; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards & Buttons */
+        .card { background: var(--glass); backdrop-filter: blur(25px); border: 1px solid var(--border); border-radius: 30px; padding: 40px; width: 95%; max-width: 600px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.6); }
+        .btn { background: linear-gradient(135deg, var(--gold), #daa520); color: #000; border: none; padding: 15px 30px; border-radius: 50px; font-weight: 800; cursor: pointer; transition: 0.3s; width: 100%; margin: 10px 0; text-transform: uppercase; }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 0 20px var(--gold); }
+        .lang-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; margin-top: 20px; }
+
+        /* Siri Animation */
+        .siri-orb { width: 150px; height: 150px; position: relative; margin-bottom: 30px; }
+        .orb-blur { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: var(--siri-gradient); filter: blur(25px); opacity: 0.6; animation: rotate 4s linear infinite; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* Feedback UI */
+        .feedback-scroll { max-height: 450px; overflow-y: auto; width: 100%; padding-right: 10px; margin-top: 20px; }
+        .feedback-card { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; margin-bottom: 20px; border-left: 4px solid var(--accent-blue); text-align: left; }
+    </style>
+</head>
+<body>
+
+<div class="universe"></div>
+
+<div id="login" class="page active">
+    <div class="card">
+        <h1>🏹 SAARTHI AI</h1>
+        <input type="text" id="userName" placeholder="Enter Warrior Name..." style="width:100%; padding:15px; border-radius:10px; background:rgba(0,0,0,0.5); color:white; border:1px solid var(--gold); margin: 20px 0;">
+        <button class="btn" onclick="showPage('language')">Continue</button>
+    </div>
+</div>
+
+<div id="language" class="page">
+    <div class="card">
+        <h2>Choose Your Instruction Language</h2>
+        <div class="lang-grid">
+            <button class="btn" onclick="setLanguage('en-US', 'en-US-terrell')">English (Primary)</button>
+            <button class="btn" onclick="setLanguage('te-IN', 'te-IN-manoj')">Telugu</button>
+            <button class="btn" onclick="setLanguage('hi-IN', 'hi-IN-madhur')">Hindi</button>
+            <button class="btn" onclick="setLanguage('fr-FR', 'fr-FR-denis')">French</button>
+        </div>
+    </div>
+</div>
+
+<div id="home" class="page">
+    <h2 style="color:var(--gold)">Main Command Center</h2>
+    <div style="display:flex; gap:20px; width: 100%; max-width: 800px;">
+        <div class="card" style="cursor:pointer; flex: 1;" onclick="startSession('mock')"><h3>🎤 Mock Interview</h3></div>
+        <div class="card" style="cursor:pointer; flex: 1;" onclick="startSession('tts')"><h3>✍️ TTS Practice</h3></div>
+    </div>
+</div>
+
+<div id="interview" class="page">
+    <div class="siri-orb"><div class="orb-blur"></div></div>
+    <div class="card" style="max-width: 800px;">
+        <div id="aiText" style="font-size: 1.4rem; color:var(--gold); margin-bottom: 20px;">Ready...</div>
+        <hr style="opacity:0.2; margin:15px 0;">
+        <div id="userText" style="font-style:italic; color:var(--accent-blue)">Listening for your voice...</div>
+        <p id="status" style="margin-top:20px; letter-spacing:2px; font-weight:bold; color: var(--accent-blue);"></p>
+    </div>
+    <!-- Keep the audio element off-screen but NOT display:none (some browsers can block playback when display:none). -->
+    <audio id="aiAudio" preload="auto" style="position:absolute; left:-9999px; width:1px; height:1px;" aria-hidden="true"></audio>
+</div>
+
+<div id="feedback" class="page">
+    <h1 style="color:var(--gold); font-size: 4rem; margin: 0;">THANK YOU</h1>
+    <div class="feedback-scroll" id="feedbackList"></div>
+    <button class="btn" style="max-width:300px; margin-top: 30px;" onclick="location.reload()">Restart Journey</button>
+</div>
+
+<script>
+    const MURF_KEY = "ap2_50ba9286-36ae-4203-bbc5-3984a2dc7169";
+    
+    // Multilingual Question Banks
+    const questBanks = {
+        'en-US': ["Tell me about yourself.", "What are your strengths?", "Why this company?", "Describe a challenge."],
+        'te-IN': ["మీ గురించి చెప్పండి.", "మీ బలాలు ఏమిటి?", "ఈ కంపెనీ ఎందుకు?", "మీరు ఎదుర్కొన్న ఒక సవాలు గురించి చెప్పండి."],
+        'hi-IN': ["अपने बारे में बताएं।", "आपकी ताकत क्या है?", "यह कंपनी क्यों?", "एक चुनौती के बारे में बताएं।"],
+        'fr-FR': ["Parlez-moi de vous.", "Quelles sont vos forces ?", "Pourquoi cette entreprise ?", "Décrivez un défi."]
+    };
+
+    let selectedLang = 'en-US';
+    let selectedVoice = 'en-US-terrell';
+    let currentIdx = 0;
+    let interviewHistory = [];
+    let sessionMode = '';
+    let recognition;
+
+    function buildVoiceCandidates(voiceId) {
+        // Murf accepts either a full voiceId (e.g. "en-US-natalie") or just the actor name (e.g. "natalie").
+        // Your UI uses voiceIds like "en-US-terrell", so we try both forms.
+        if (!voiceId) return [];
+        const trimmed = String(voiceId).trim();
+        const parts = trimmed.split('-').filter(Boolean);
+        const actor = parts.length >= 2 ? parts[parts.length - 1] : trimmed;
+        return Array.from(new Set([trimmed, actor].filter(Boolean)));
+    }
+
+    function showPage(id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function setLanguage(lang, voice) {
+        selectedLang = lang;
+        selectedVoice = voice;
+        showPage('home');
+    }
+
+    function startSession(mode) {
+        sessionMode = mode;
+        currentIdx = 0;
+        interviewHistory = [];
+        showPage('interview');
+        runStep();
+    }
+
+    async function speak(text) {
+        const aud = document.getElementById("aiAudio");
+        const voiceCandidates = buildVoiceCandidates(selectedVoice);
+
+        // Stop any currently playing audio.
+        try { aud.pause(); } catch(e) { /* ignore */ }
+        aud.src = "";
+
+        const payloadBase = {
+            text,
+            // Murf docs/examples use "MP3" casing.
+            format: "MP3",
+            // Optional but helps Gen2 pick correct language behavior.
+            locale: selectedLang
+        };
+
+        let lastErrorMessage = "Unknown error";
+
+        for (const voiceCandidate of voiceCandidates) {
+            try {
+                const res = await fetch("https://api.murf.ai/v1/speech/generate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "api-key": MURF_KEY },
+                    body: JSON.stringify({ ...payloadBase, voiceId: voiceCandidate })
+                });
+
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    lastErrorMessage = (data && (data.message || data.error || data.warning))
+                        ? (data.message || data.error || data.warning)
+                        : `HTTP ${res.status}`;
+                    continue; // Try next voiceCandidate
+                }
+
+                const url = data.audioFile || data.audioUrl || data.audioFileUrl;
+                if (!url) {
+                    lastErrorMessage = "Murf response missing audio URL.";
+                    continue;
+                }
+
+                aud.src = url;
+                aud.load();
+
+                let unmuted = false;
+                aud.onplaying = () => {
+                    // If we had to start muted due to autoplay rules, unmute once playback starts.
+                    if (aud.muted && !unmuted) {
+                        aud.muted = false;
+                        unmuted = true;
+                    }
+                };
+                aud.onerror = () => {
+                    lastErrorMessage = "Audio playback failed (browser blocked or audio URL invalid).";
+                };
+
+                try {
+                    await aud.play();
+                } catch (playErr) {
+                    const isNotAllowed =
+                        playErr && (playErr.name === "NotAllowedError" || /not allowed|autoplay|gesture/i.test(String(playErr.message || playErr)));
+                    if (!isNotAllowed) throw playErr;
+
+                    // Retry in muted mode to bypass autoplay/gesture blocking.
+                    aud.muted = true;
+                    await aud.play();
+                }
+
+                await new Promise((resolve, reject) => {
+                    aud.onended = resolve;
+                    aud.onerror = () => reject(new Error(lastErrorMessage));
+                });
+                return true;
+            } catch (e) {
+                lastErrorMessage = e && e.message ? e.message : String(e);
+            }
+        }
+
+        document.getElementById("status").innerText = `TTS Error: ${lastErrorMessage}`;
+        console.error("Murf TTS Error:", lastErrorMessage);
+        return false;
+    }
+
+    async function runStep() {
+        const bank = questBanks[selectedLang];
+        if(currentIdx < bank.length) {
+            const q = bank[currentIdx];
+            document.getElementById("aiText").innerText = q;
+            document.getElementById("status").innerText = "SAARTHI IS SPEAKING...";
+            const ok = await speak(q);
+            if (!ok) return;
+
+            if(sessionMode === 'mock') {
+                document.getElementById("status").innerText = "LISTENING...";
+                initMic();
+            } else {
+                setTimeout(() => { 
+                    interviewHistory.push({q, a: "Demo Answer", mistake: "N/A", improvement: "Review required."});
+                    currentIdx++; 
+                    runStep(); 
+                }, 4000);
+            }
+        } else {
+            generateFinalFeedback();
+        }
+    }
+
+    function initMic() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) return alert("Chrome is required for Voice Recognition.");
+        
+        // Fix: Reuse recognition object to avoid repeated permission prompts
+        if(!recognition) {
+            recognition = new SpeechRec();
+            recognition.continuous = false;
+        }
+        
+        recognition.lang = selectedLang;
+        
+        recognition.onresult = (e) => {
+            const answer = e.results[0][0].transcript;
+            document.getElementById("userText").innerText = answer;
+            
+            // Log History
+            interviewHistory.push({
+                q: questBanks[selectedLang][currentIdx],
+                a: answer,
+                mistake: answer.length < 10 ? "Response is too short." : "None obvious.",
+                improvement: answer.length < 10 ? "Explain your points in more detail." : "Try adding more technical keywords."
+            });
+
+            currentIdx++;
+            setTimeout(runStep, 1000);
+        };
+
+        recognition.onerror = () => { document.getElementById("status").innerText = "Mic Error - Try again."; };
+        
+        try { recognition.start(); } catch(e) { /* Already started */ }
+    }
+
+    function generateFinalFeedback() {
+        showPage('feedback');
+        const list = document.getElementById("feedbackList");
+        list.innerHTML = "";
+        interviewHistory.forEach((item, i) => {
+            list.innerHTML += `
+                <div class="feedback-card">
+                    <h3 style="color:var(--gold)">Question ${i+1}: ${item.q}</h3>
+                    <p><b>Your Response:</b> ${item.a}</p>
+                    <p style="color:#ff4b2b"><b>Analysis:</b> ${item.mistake}</p>
+                    <p style="color:#0f0"><b>Way Forward:</b> ${item.improvement}</p>
+                </div>
+            `;
+        });
+    }
+</script>
+</body>
+</html>
